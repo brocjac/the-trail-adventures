@@ -7,8 +7,17 @@ public class Trail : IListed
     [JsonInclude]
     public int Id { get; set; }
     public int TimesVisited { get; private set; }
-    public string Notes { get; set; } = "";
+    public DateTime? Added { get; private set; }
+    public string AddedOn()
+    {
+        if (Added == null)
+        {
+            return "-";
+        }
 
+        return Added.Value.ToString("yyyy-MM-dd");
+    }
+    public int Stars { get; set; } = 3;
     public void Visit()
     {
         TimesVisited++;
@@ -40,45 +49,6 @@ public class Trail : IListed
         }
     }
 
-    private string _surface = "(unnamed)";
-    public string Surface
-    {
-        get {return _surface;}
-        set
-        {
-           if (!string.IsNullOrWhiteSpace(value))
-            {
-                _surface = value.Trim();
-            } 
-        }
-    }
-
-    private double _totalLengthMiles = 0;
-    public double TotalLengthMiles
-    {
-        get {return _totalLengthMiles;}
-        set
-        {
-           if (!double.IsNegative(value))
-            {
-                _totalLengthMiles = value;
-            } 
-        }
-    }
-
-    private string _activity = "";
-    public string Activity
-    {
-        get {return _activity;}
-        set
-        {
-           if (!string.IsNullOrWhiteSpace(value))
-            {
-                _activity = value.Trim();
-            } 
-        }
-    }
-
     public Trail()
     {
     }
@@ -88,20 +58,20 @@ public class Trail : IListed
         Name = name;
     }
 
-    public Trail(string name, string location, string surface, double totalLengthMiles, string activity, string notes)
+    public Trail(string name, string location)
     {
         Name = name;
         Location = location;
-        Surface = surface;
-        TotalLengthMiles = totalLengthMiles;
-        Activity = activity;
-        Notes = notes;
+        Added = DateTime.Now;
+    }
+
+    public Trail(string name, string location, int stars) : this(name, location)
+    {
+        Stars = stars;
     }
     
     // inside SignOut, below Back()
     public string Kind => "TRAIL";
-
-    public string Line() => $"{Name} - {Location} - Visited {TimesVisited}x";
-
     public List<Activity> Activities { get; set; } = new List<Activity>();
+    public string Line() => $"{Name} - {Location} - Visited {TimesVisited}x - added {AddedOn()}, {Stars} stars";
 }

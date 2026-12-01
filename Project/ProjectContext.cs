@@ -31,4 +31,14 @@ public class ProjectContext : DbContext
 
         options.UseSqlServer(config["ConnectionStrings:Project"]);
     }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Trail>()
+            .HasMany(t => t.Activities)
+            .WithOne(a => a.Trail)
+            .HasForeignKey(a => a.TrailId);
+    }
 }
