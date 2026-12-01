@@ -2,7 +2,8 @@ public class Activity
 {
     public int Id { get; set; }
     public string Notes { get; set; } = "";
-    public int ActivityId { get; set; }
+    public int TrailId { get; set; }
+    public Trail Trail { get; set; } = null!;   
     private double _totalLengthMiles = 0;
     public double TotalLengthMiles
     {

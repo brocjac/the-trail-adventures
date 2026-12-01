@@ -1,18 +1,128 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Spectre.Console;
+using Microsoft.EntityFrameworkCore;
+
+ProjectContext db = new ProjectContext();
 
 var registry = new Registry();
 
 registry.Add(new Trail("Glacial Drumlin Trail", "Waukesha, WI"));
-registry.Add(new Trail("Glacial Drumlin Trail", "Waukesha, WI"));
 registry.Add(new Trail("Minooka", "Waukesha, WI"));
-registry.Add(new Trail("Lake Schrummy", "Waukesha, WI"));
+
+try
+{
+    while (true)
+    {
+        Console.Write("[mt]: Make Trail [ma]: Make Activity [q]uit: ");
+        string? key = Console.ReadLine();
+
+        // q is the DJ going home; null is the line going dead. Either ends it.
+        if (key == null || key.Trim().ToLower() == "q")
+        {
+            break;
+        }
+
+        switch (key.Trim().ToLower())
+        {
+            case "mt":
+                MakeTrailRequest();
+                break;
+            
+            case "rt":
+                RemoveTrailRequest();
+                break;
+            
+            case "ma":
+                MakeActivityRequest();
+                break;
+
+            case "ra":
+                RemoveActivityRequest();
+                break;
+
+            default:
+                AnsiConsole.MarkupLine($"The desk has twelve buttons. That wasn't one.[/]");
+                break;
+        }
+
+        AnsiConsole.WriteLine();
+    }
+
+    registry.Save(db);
+}
+catch (DbUpdateException)
+{
+    Console.WriteLine();
+    Console.WriteLine("A row this desk was holding has gone from its table, so the desk can't save.");
+    Console.WriteLine("Everything up to the last save is safe. Run the desk again to pick up from there.");
+    return;
+}
+
+void MakeTrailRequest()
+{
+    string name = AnsiConsole.Ask<string>("Enter trail name:");
+    string location = AnsiConsole.Ask<string>("Enter location:");
+    int stars = AnsiConsole.Prompt(
+        new TextPrompt<int>("Enter rating (1-5):")
+            .ValidationErrorMessage("[red]Invalid rating[/]")
+            .Validate(value => value >= 1 && value <= 5)
+    );
+
+    registry.Add(new Trail(name, location));
+    registry.Save(db);
+    AnsiConsole.MarkupLine("[green]Trail successfully added![/]");
+}
+
+void MakeActivityRequest()
+{
+    var trails = registry.All().ToList();
+
+    if (trails.Count == 0)
+    {
+        AnsiConsole.MarkupLine("[red]No trails available.[/]");
+        return;
+    }
+
+    Trail selectedTrail = AnsiConsole.Prompt(
+        new SelectionPrompt<Trail>()
+            .Title("Select a trail:")
+            .UseConverter(t => $"{t.Id} - {t.Name}")
+            .AddChoices(trails)
+    );
+
+    string activity = AnsiConsole.Ask<string>("Enter activity type:");
+
+    string surface = AnsiConsole.Ask<string>("Enter surface type:");
+
+    double distance = AnsiConsole.Prompt(
+        new TextPrompt<double>("Enter distance in miles:").Validate(value => double.IsFinite(value) && value > 0)
+    );
+
+    string notes = AnsiConsole.Ask<string>("Enter activity notes:");
+
+    Activity newActivity = registry.NewDetail(
+        activity, surface, distance, notes
+    );
+
+    newActivity.TrailId = selectedTrail.Id;
+    newActivity.Trail = selectedTrail;
+
+    selectedTrail.Activities.Add(newActivity);
+
+    registry.Save(db);
+
+    AnsiConsole.MarkupLine("[green]Activity successfully added![/]");
+}
+
+void RemoveTrailRequest()
+{
+    string trail = AnsiConsole.Ask<string>("Enter Trail to remove:");
+    registry.Remove(trail);
+}
 
 foreach (Trail trail in registry.All())
 {
     Console.WriteLine($"{trail.Name} - {trail.Location}");
 }
-
-registry.Remove("Minooka");
 
 Console.WriteLine();
 
@@ -35,17 +145,6 @@ RegistryDesk.Remove(registry);
 
 Trail? withDetails = registry.Find("Your Trail Name");
 
-if (withDetails != null)
-{
-    withDetails.Activities.Add(
-        registry.NewDetail("Hiking", "Dirt", 5.0, "The weather was great with good dry conditions")
-    );
-
-    Console.WriteLine(
-        $"{withDetails.Activities.Count} details on file for that record."
-    );
-}
-
 Console.WriteLine();
 
 // One loop. It knows about exactly one thing, and that thing is not a class.
@@ -57,10 +156,7 @@ Console.WriteLine();
 
 // Week 7's rule, visible: Add called twice with the same name, and the
 // second one refused. The count is the only thing that tells you.
-registry.Add(registry.NewItem("Ice Age Trail"));
 Console.WriteLine($"Tried to register \"Ice Age Trail\" twice - {registry.Count} on file.");
-
-ProjectContext db = new ProjectContext();
 
 if (db.Database.CanConnect())
 {

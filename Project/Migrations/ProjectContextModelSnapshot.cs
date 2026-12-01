@@ -29,9 +29,6 @@ namespace Project.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ActivityId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Notes")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -43,7 +40,7 @@ namespace Project.Migrations
                     b.Property<double>("TotalLengthMiles")
                         .HasColumnType("float");
 
-                    b.Property<int?>("TrailId")
+                    b.Property<int>("TrailId")
                         .HasColumnType("int");
 
                     b.Property<string>("Type")
@@ -89,9 +86,13 @@ namespace Project.Migrations
 
             modelBuilder.Entity("Activity", b =>
                 {
-                    b.HasOne("Trail", null)
+                    b.HasOne("Trail", "Trail")
                         .WithMany("Activities")
-                        .HasForeignKey("TrailId");
+                        .HasForeignKey("TrailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Trail");
                 });
 
             modelBuilder.Entity("Trail", b =>
