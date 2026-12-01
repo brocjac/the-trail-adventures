@@ -1,5 +1,6 @@
 ﻿using Spectre.Console;
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics;
 
 ProjectContext db = new ProjectContext();
 
@@ -12,7 +13,7 @@ try
 {
     while (true)
     {
-        Console.Write("[mt]: Make Trail [ma]: Make Activity [q]uit: ");
+        Console.Write("[mt]: Make Trail [rt]: Remove Trail [ma]: Make Activity [ra]: Remove Activity [q]uit: ");
         string? key = Console.ReadLine();
 
         // q is the DJ going home; null is the line going dead. Either ends it.
@@ -85,7 +86,7 @@ void MakeActivityRequest()
     Trail selectedTrail = AnsiConsole.Prompt(
         new SelectionPrompt<Trail>()
             .Title("Select a trail:")
-            .UseConverter(t => $"{t.Id} - {t.Name}")
+            .UseConverter(t => $"{trails.IndexOf(t) + 1} - {t.Name}")
             .AddChoices(trails)
     );
 
@@ -115,8 +116,66 @@ void MakeActivityRequest()
 
 void RemoveTrailRequest()
 {
-    string trail = AnsiConsole.Ask<string>("Enter Trail to remove:");
-    registry.Remove(trail);
+    var trails = registry.All().ToList();
+
+    if (trails.Count == 0)
+    {
+        AnsiConsole.MarkupLine("[red]No trails available.[/]");
+        return;
+    }
+
+     Trail selectedTrail = AnsiConsole.Prompt(
+        new SelectionPrompt<Trail>()
+            .Title("Select a trail to remove:")
+            .UseConverter(t => $"{trails.IndexOf(t) + 1} - {t.Name}")
+            .AddChoices(trails)
+    );
+
+    if (AnsiConsole.Confirm(
+        $"Are you sure you want to remove {Markup.Escape(selectedTrail.Name)}?",
+        false))
+    {
+        registry.Remove(selectedTrail.Name);
+        registry.Save(db);
+
+        AnsiConsole.MarkupLine("[green]Trail successfully removed![/]");
+    }
+    else
+    {
+        AnsiConsole.MarkupLine("[yellow]Removal cancelled.[/]");
+    }
+}
+
+void RemoveActivityRequest()
+{
+    var activities = registry.All().SelectMany(t => t.Activities).ToList();
+
+    if (activities.Count == 0)
+    {
+        AnsiConsole.MarkupLine("[red]No activities available.[/]");
+        return;
+    }
+
+    Activity selectedActivity = AnsiConsole.Prompt(
+        new SelectionPrompt<Activity>()
+            .Title("Select an activity to remove:")
+            .UseConverter(a => $"{activities.IndexOf(a) + 1} - {a.Trail.Name} - {a.Type} - {a.TotalLengthMiles} miles")
+            .AddChoices(activities)
+    );
+
+    if (AnsiConsole.Confirm(
+        $"Are you sure you want to remove this activity?",
+        false))
+    {
+        db.Activities.Remove(selectedActivity);
+        db.SaveChanges();
+
+        AnsiConsole.MarkupLine("[green]Activity successfully removed![/]");
+    }
+    else
+    {
+        AnsiConsole.MarkupLine("[yellow]Removal cancelled.[/]");
+    }
 }
 
 foreach (Trail trail in registry.All())
