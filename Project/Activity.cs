@@ -3,7 +3,7 @@ public class Activity
     public int Id { get; set; }
     public string Notes { get; set; } = "";
     public int TrailId { get; set; }
-    public Trail Trail { get; set; } = null!;   
+    public Trail Trail { get; set; } = null!; // navigation property in Entity Framework Core - allows you to access the entire Trail object associated with an activity instead of just its foreign key
     private double _totalLengthMiles = 0;
     public double TotalLengthMiles
     {

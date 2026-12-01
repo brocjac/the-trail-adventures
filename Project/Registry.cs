@@ -16,8 +16,10 @@ public class Registry : IListed
     public Activity NewDetail(string type) => new Activity(type);
     public Activity NewDetail(string type, string surface, double totalLengthMiles, string notes) => new Activity(type, surface, totalLengthMiles, notes);
 
-    public Trail NewItem(string name, string location) => 
-    new Trail(name, location);
+    public Trail NewItem(string name, string location, int stars)
+    {
+        return new Trail(name, location, stars);
+    }
 
     public void Add(Trail item)
     {

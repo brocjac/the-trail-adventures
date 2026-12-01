@@ -64,6 +64,11 @@ public class Trail : IListed
         Location = location;
         Added = DateTime.Now;
     }
+
+    public Trail(string name, string location, int stars) : this(name, location)
+    {
+        Stars = stars;
+    }
     
     // inside SignOut, below Back()
     public string Kind => "TRAIL";

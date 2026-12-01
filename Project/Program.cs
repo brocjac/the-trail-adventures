@@ -1,19 +1,43 @@
 ﻿using Spectre.Console;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.Win32;
+
+const string Dim = "#5c6370";
 
 ProjectContext db = new ProjectContext();
-
 var registry = new Registry();
+
+registry.Load(db);
 
 registry.Add(new Trail("Glacial Drumlin Trail", "Waukesha, WI"));
 registry.Add(new Trail("Minooka", "Waukesha, WI"));
+
+var sheet = new Table()
+    .Border(TableBorder.Rounded)
+    .BorderColor(Color.FromHex(Dim))
+    .AddColumn($"[{Dim}]TRAIL[/]")
+    .AddColumn($"[{Dim}]LOCATION[/]")
+    .AddColumn($"[{Dim}]DATE CREATED[/]")
+    .AddColumn($"[{Dim}]STARS[/]");
+
+foreach (Trail trail in registry.All())
+{
+    sheet.AddRow(
+        $"[{Dim}]{Markup.Escape(trail.Name)}[/]",
+        $"[{Dim}]{Markup.Escape(trail.Location)}[/]",
+        $"[{Dim}]{trail.AddedOn()}[/]",
+        $"[{Dim}]{trail.Stars}[/]");
+}
+
+AnsiConsole.Write(sheet);
 
 try
 {
     while (true)
     {
-        Console.Write("[mt]: Make Trail [rt]: Remove Trail [ma]: Make Activity [ra]: Remove Activity [q]uit: ");
+        Console.Write("[mt]Make Trail: [rt]Remove Trail: [ma]Make Activity: [ra]Remove Activity: [q]uit: ");
         string? key = Console.ReadLine();
 
         // q is the DJ going home; null is the line going dead. Either ends it.
@@ -41,7 +65,7 @@ try
                 break;
 
             default:
-                AnsiConsole.MarkupLine($"The desk has twelve buttons. That wasn't one.[/]");
+                AnsiConsole.MarkupLine("[red]Invalid menu selection. Please try again.[/]");
                 break;
         }
 
@@ -68,7 +92,7 @@ void MakeTrailRequest()
             .Validate(value => value >= 1 && value <= 5)
     );
 
-    registry.Add(new Trail(name, location));
+    registry.Add(new Trail(name, location, stars));
     registry.Save(db);
     AnsiConsole.MarkupLine("[green]Trail successfully added![/]");
 }
@@ -196,16 +220,6 @@ if (known != null)
 
 Console.WriteLine();
 
-Console.Write("Take one off the books (Enter to skip): ");
-string? name = Console.ReadLine();
-
-Console.WriteLine();
-RegistryDesk.Remove(registry);
-
-Trail? withDetails = registry.Find("Your Trail Name");
-
-Console.WriteLine();
-
 // One loop. It knows about exactly one thing, and that thing is not a class.
 foreach (IListed thing in registry.Everything())
 {
@@ -216,13 +230,6 @@ Console.WriteLine();
 // Week 7's rule, visible: Add called twice with the same name, and the
 // second one refused. The count is the only thing that tells you.
 Console.WriteLine($"Tried to register \"Ice Age Trail\" twice - {registry.Count} on file.");
-
-if (db.Database.CanConnect())
-{
-    Console.WriteLine("The program can't reach its database, so it stopped here.");
-    Console.WriteLine("Check your network and your connection string, then run it again.");
-    return;
-}
 
 RegistryDesk.Import(registry);
 try
