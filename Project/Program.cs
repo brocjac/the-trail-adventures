@@ -30,7 +30,8 @@ var sheet = new Table()
     .AddColumn($"[{Dim}]TRAIL[/]")
     .AddColumn($"[{Dim}]LOCATION[/]")
     .AddColumn($"[{Dim}]DATE CREATED[/]")
-    .AddColumn($"[{Dim}]STARS[/]");
+    .AddColumn($"[{Dim}]STARS[/]")
+    .AddColumn($"[{Dim}]TIMES VISITED[/]");
 
 foreach (Trail trail in registry.All())
 {
@@ -38,7 +39,8 @@ foreach (Trail trail in registry.All())
         $"[{Dim}]{Markup.Escape(trail.Name)}[/]",
         $"[{Dim}]{Markup.Escape(trail.Location)}[/]",
         $"[{Dim}]{trail.AddedOn()}[/]",
-        $"[{Dim}]{trail.Stars}[/]");
+        $"[{Dim}]{trail.Stars}[/]",
+        $"[{Dim}]{trail.TimesVisited}x[/]");
 }
 
 AnsiConsole.Write(sheet);
@@ -340,21 +342,11 @@ void ViewRequest()
     }
 }
 
-foreach (Trail trail in registry.All())
-{
-    Console.WriteLine($"{trail.Name} - {trail.Location}");
-}
-
 Console.WriteLine();
 
 // One I know something about. Find hands back the record the registry is
 // holding, so the change lands on the real one.
 Trail? known = registry.Find("Minooka");
-
-if (known != null)
-{
-    known.Visit();
-}
 
 Console.WriteLine();
 
@@ -364,10 +356,6 @@ foreach (IListed thing in registry.Everything())
     Console.WriteLine($"{thing.Kind,-12}{thing.Line()}");
 }
 Console.WriteLine();
-
-// Week 7's rule, visible: Add called twice with the same name, and the
-// second one refused. The count is the only thing that tells you.
-Console.WriteLine($"Tried to register \"Ice Age Trail\" twice - {registry.Count} on file.");
 
 RegistryDesk.Import(registry);
 try
@@ -383,14 +371,3 @@ catch (DbUpdateException)
 Console.WriteLine($"{registry.Count} on file, saved to database.");
 
 registry.Load(db);
-
-Console.WriteLine();
-Console.WriteLine($"On the books, as they arrived: {string.Join(", ", registry.Names())}");
-
-Console.WriteLine();
-Console.WriteLine("In order:");
-
-foreach (var record in registry.Sorted())
-{
-    Console.WriteLine($"  {record.Name}");
-}

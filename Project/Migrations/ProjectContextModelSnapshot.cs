@@ -76,9 +76,6 @@ namespace Project.Migrations
                     b.Property<int>("Stars")
                         .HasColumnType("int");
 
-                    b.Property<int>("TimesVisited")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
                     b.ToTable("Trails");
