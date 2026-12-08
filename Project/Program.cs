@@ -3,11 +3,21 @@ using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.Win32;
+using System.Xml.Serialization;
+using System;
+using System.Collections;
 
 const string Dim = "#5c6370";
 
 ProjectContext db = new ProjectContext();
 var registry = new Registry();
+Console.WriteLine("      /                                                           /");
+Console.WriteLine("     /                                                           /");
+Console.WriteLine("    /            Welcom to your next Trail Adventure            /");
+Console.WriteLine("   /                                                           /");
+Console.WriteLine("  /                    Your Adventure Awaits                  /");
+Console.WriteLine(" /                                                           /");
+Console.WriteLine("/                                                           /");
 
 registry.Load(db);
 
@@ -37,7 +47,7 @@ try
 {
     while (true)
     {
-        Console.Write("[mt]Make Trail: [rt]Remove Trail: [ma]Make Activity: [ra]Remove Activity: [q]uit: ");
+        Console.Write("[mt]Make Trail: [rt]Remove Trail: [ma]Make Activity: [ra]Remove Activity: [s]earch: [v]iew activities: [q]uit: ");
         string? key = Console.ReadLine();
 
         // q is the DJ going home; null is the line going dead. Either ends it.
@@ -62,6 +72,14 @@ try
 
             case "ra":
                 RemoveActivityRequest();
+                break;
+
+            case "s":
+                SearchRequest();
+                break;
+            
+            case "v":
+                ViewRequest();
                 break;
 
             default:
@@ -202,6 +220,122 @@ void RemoveActivityRequest()
     }
 }
 
+void SearchRequest()
+{
+    Console.Write("Search (a Trail, or Enter to skip): ");
+    string? term = Console.ReadLine();
+
+    if (!string.IsNullOrWhiteSpace(term))
+    {
+        var found = registry.Matching(term.Trim());
+
+        Console.WriteLine(found.Count == 0
+            ? $"  Nothing on file with \"{term.Trim()}\" in it."
+            : $"  {found.Count} on file with \"{term.Trim()}\" in it.");
+
+        var sheet = new Table()
+            .Border(TableBorder.Rounded)
+            .BorderColor(Color.FromHex(Dim))
+            .AddColumn($"[{Dim}]TRAIL[/]")
+            .AddColumn($"[{Dim}]LOCATION[/]")
+            .AddColumn($"[{Dim}]DATE CREATED[/]")
+            .AddColumn($"[{Dim}]STARS[/]")
+            .AddColumn($"[{Dim}]ACTIVITY[/]")
+            .AddColumn($"[{Dim}]SURFACE[/]")
+            .AddColumn($"[{Dim}]MILES[/]");
+
+        foreach (Trail trail in found)
+        {
+            foreach (Activity activity in trail.Activities){
+                sheet.AddRow(
+                    $"[{Dim}]{Markup.Escape(trail.Name)}[/]",
+                    $"[{Dim}]{Markup.Escape(trail.Location)}[/]",
+                    $"[{Dim}]{trail.AddedOn()}[/]",
+                    $"[{Dim}]{trail.Stars}[/]",
+                    $"[{Dim}]{Markup.Escape(activity.Type)}[/]",
+                    $"[{Dim}]{Markup.Escape(activity.Surface)}[/]",
+                    $"[{Dim}]{activity.TotalLengthMiles:F2}[/]");
+            }
+        }
+
+        if (found.Count > 0)
+        {
+            AnsiConsole.Write(sheet);
+        }
+    }
+    
+}
+
+void ViewRequest()
+{
+    var trails = registry.All();
+    var trailSort = AnsiConsole.Prompt(
+        new SelectionPrompt<string>()
+            .Title("How would you like to sort the trails?")
+            .AddChoices(
+                "Trail Name",
+                "Location",
+                "Highest Rated",
+                "Lowest Rated",
+                "Newest First",
+                "Oldest First",
+                "Default")
+    );
+    var activitySort = AnsiConsole.Prompt(
+        new SelectionPrompt<string>()
+            .Title("How would you like to sort the activities?")
+            .AddChoices(
+                "Activity Type",
+                "Surface Type",
+                "Shortest Distance",
+                "Longest Distance",
+                "Default")
+    );
+    var sheet = new Table()
+        .Border(TableBorder.Rounded)
+        .BorderColor(Color.FromHex(Dim))
+        .AddColumn($"[{Dim}]TRAIL[/]")
+        .AddColumn($"[{Dim}]LOCATION[/]")
+        .AddColumn($"[{Dim}]DATE CREATED[/]")
+        .AddColumn($"[{Dim}]STARS[/]")
+        .AddColumn($"[{Dim}]ACTIVITY[/]")
+        .AddColumn($"[{Dim}]SURFACE[/]")
+        .AddColumn($"[{Dim}]MILES[/]");
+    
+    IEnumerable<Trail> sortedTrails = trailSort switch
+    {
+        "Trail Name" => trails.OrderBy(t => t.Name),
+        "Location" => trails.OrderBy(t => t.Location),
+        "Highest Rated" => trails.OrderByDescending(t => t.Stars),
+        "Lowest Rated" => trails.OrderBy(t => t.Stars),
+        "Newest First" => trails.OrderByDescending(t => t.Added),
+        "Oldest First" => trails.OrderBy(t => t.Added),
+        _ => trails
+    };
+
+    foreach (Trail trail in sortedTrails)
+    {
+        IEnumerable<Trail> sortedActivities = activitySort switch
+        {
+            "Activity Type" => trail.Activities.OrderBy(a => a.Type),
+            "Surface Type" => trail.Activities.OrderBy(a => a.Surface),
+            "Shortest Distance" => trail.Activities.OrderBy(a => a.TotalLengthMiles),
+            "Longest Distance" => trail.Activities.OrderByDescending(a => a.TotalLengthMiles),
+            _ => trail.Activities
+        };
+        foreach (Activity activity in sortedActivities){
+            sheet.AddRow(
+                $"[{Dim}]{Markup.Escape(trail.Name)}[/]",
+                $"[{Dim}]{Markup.Escape(trail.Location)}[/]",
+                $"[{Dim}]{trail.AddedOn()}[/]",
+                $"[{Dim}]{trail.Stars}[/]",
+                $"[{Dim}]{Markup.Escape(activity.Type)}[/]",
+                $"[{Dim}]{Markup.Escape(activity.Surface)}[/]",
+                $"[{Dim}]{activity.TotalLengthMiles:F2}[/]");
+        }
+    }
+}
+
 foreach (Trail trail in registry.All())
 {
     Console.WriteLine($"{trail.Name} - {trail.Location}");
@@ -247,19 +381,6 @@ Console.WriteLine($"{registry.Count} on file, saved to database.");
 registry.Load(db);
 
 Console.WriteLine();
-Console.Write("Search (a word, or Enter to skip): ");
-string? term = Console.ReadLine();
-
-if (!string.IsNullOrWhiteSpace(term))
-{
-    var found = registry.Matching(term.Trim());
-
-    Console.WriteLine(found.Count == 0
-        ? $"  Nothing on file with \"{term.Trim()}\" in it."
-        : $"  {found.Count} on file with \"{term.Trim()}\" in it.");
-}
-
-Console.WriteLine();
 Console.WriteLine($"On the books, as they arrived: {string.Join(", ", registry.Names())}");
 
 Console.WriteLine();
@@ -269,5 +390,3 @@ foreach (var record in registry.Sorted())
 {
     Console.WriteLine($"  {record.Name}");
 }
-
-Console.WriteLine($"With details: {string.Join(", ", registry.WithDetails(db))}");
