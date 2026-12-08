@@ -49,7 +49,7 @@ try
 {
     while (true)
     {
-        Console.Write("[mt]Make Trail: [rt]Remove Trail: [ma]Make Activity: [ra]Remove Activity: [s]earch: [v]iew activities: [q]uit: ");
+        Console.Write("[mt]Make Trail: [rt]Remove Trail: [ma]Make Activity: [ra]Remove Activity: [s]earch: [v]iew activities: [i]mport: [q]uit: ");
         string? key = Console.ReadLine();
 
         // q is the DJ going home; null is the line going dead. Either ends it.
@@ -82,6 +82,10 @@ try
             
             case "v":
                 ViewRequest();
+                break;
+            
+            case "i":
+                ImportRequest();
                 break;
 
             default:
@@ -342,32 +346,25 @@ void ViewRequest()
     }
 }
 
+void ImportRequest()
+{
+    RegistryDesk.Import(registry);
+    try
+    {
+        registry.Save(db);
+    }
+    catch (DbUpdateException)
+    {
+        Console.WriteLine("A record this run was holding has gone from its table, so nothing was saved.");
+        Console.WriteLine("Run the program again to pick up from what's there.");
+        return;
+    }
+}
 Console.WriteLine();
-
-// One I know something about. Find hands back the record the registry is
-// holding, so the change lands on the real one.
-Trail? known = registry.Find("Minooka");
-
-Console.WriteLine();
-
 // One loop. It knows about exactly one thing, and that thing is not a class.
 foreach (IListed thing in registry.Everything())
 {
     Console.WriteLine($"{thing.Kind,-12}{thing.Line()}");
 }
 Console.WriteLine();
-
-RegistryDesk.Import(registry);
-try
-{
-    registry.Save(db);
-}
-catch (DbUpdateException)
-{
-    Console.WriteLine("A record this run was holding has gone from its table, so nothing was saved.");
-    Console.WriteLine("Run the program again to pick up from what's there.");
-    return;
-}
-Console.WriteLine($"{registry.Count} on file, saved to database.");
-
 registry.Load(db);
