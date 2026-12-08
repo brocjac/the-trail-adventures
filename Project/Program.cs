@@ -315,7 +315,7 @@ void ViewRequest()
 
     foreach (Trail trail in sortedTrails)
     {
-        IEnumerable<Trail> sortedActivities = activitySort switch
+        IEnumerable<Activity> sortedActivities = activitySort switch
         {
             "Activity Type" => trail.Activities.OrderBy(a => a.Type),
             "Surface Type" => trail.Activities.OrderBy(a => a.Surface),
@@ -333,6 +333,10 @@ void ViewRequest()
                 $"[{Dim}]{Markup.Escape(activity.Surface)}[/]",
                 $"[{Dim}]{activity.TotalLengthMiles:F2}[/]");
         }
+    }
+    if (trails.Count > 0)
+    {
+        AnsiConsole.Write(sheet);
     }
 }
 
