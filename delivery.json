@@ -1,1 +1,21 @@
-[ "Minooka", "OnAlaska" ]
+[
+    {
+        "Name": "Paradise Springs Nature Trail",
+        "Location": "Eagle, WI",
+        "Stars": 5,
+        "Activities": [
+            {
+                "Type": "Biking",
+                "Surface": "Gravel",
+                "TotalLengthMiles": 24.5,
+                "Notes": "Great weather"
+            },
+            {
+                "Type": "Walking",
+                "Surface": "Gravel",
+                "TotalLengthMiles": 3.5,
+                "Notes": "Evening walk"
+            }
+        ]
+    }
+]

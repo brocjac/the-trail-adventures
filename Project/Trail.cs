@@ -1,12 +1,12 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations.Schema;
 
 public class Trail : IListed
 {
     [JsonInclude]
     public int Id { get; set; }
-    public int TimesVisited { get; private set; }
     public DateTime? Added { get; private set; }
     public string AddedOn()
     {
@@ -18,11 +18,9 @@ public class Trail : IListed
         return Added.Value.ToString("yyyy-MM-dd");
     }
     public int Stars { get; set; } = 3;
-    public void Visit()
-    {
-        TimesVisited++;
-    }
 
+    [NotMapped]
+    public int TimesVisited => Activities.Count;
     private string _name = "(unnamed)";
     public string Name
     {

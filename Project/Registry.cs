@@ -155,11 +155,11 @@ public class Registry : IListed
     public int Import(string path)
     {
         string json = File.ReadAllText(path);
-        List<string> names = JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();
+        List<Trail> trails = JsonSerializer.Deserialize<List<Trail>>(json) ?? new List<Trail>();
 
-        foreach (string name in names)
+        foreach (Trail trail in trails)
         {
-            if (string.IsNullOrWhiteSpace(name))
+            if (string.IsNullOrWhiteSpace(trail.Name))
             {
                 throw new InvalidDataException("The file has a blank name in it.");
             }
@@ -167,9 +167,9 @@ public class Registry : IListed
 
         int before = Count;
 
-        foreach (string name in names)
+        foreach (Trail trail in trails)
         {
-            Add(NewItem(name));
+            Add(trail);
         }
 
         return Count - before;
